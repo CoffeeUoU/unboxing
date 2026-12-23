@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>UNBOX 3D · 潮玩盲盒开箱模拟器</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <div id="app">
+      <!-- 3D WebGL Canvas -->
+      <canvas id="scene-canvas"></canvas>
+      <!-- 2D Slash & Flash VFX Overlay -->
+      <canvas id="slash-canvas"></canvas>
+      <div id="screen-flash"></div>
+      <div id="floating-text-layer"></div>
+
+      <!-- Top Header Bar -->
+      <header class="top-bar">
+        <div class="brand">
+          <div class="brand-badge">3D</div>
+          <div class="brand-text">
+            <h1>UNBOX STUDIO</h1>
+            <span class="subtitle">复古潮玩 · 脑洞盲盒模拟器</span>
+          </div>
+        </div>
+
+        <!-- Series Switcher Pills -->
+        <nav class="series-nav" id="series-nav"></nav>
+
+        <!-- Right Controls -->
+        <div class="top-actions">
+          <div class="stat-pill" id="pity-pill" title="保底进度：每8抽必出史诗+，20抽必出传说/隐藏">
+            <span class="stat-label">保底</span>
+            <span class="stat-val" id="pity-count">0/20</span>
+          </div>
+          <button class="icon-btn shelf-toggle-btn" id="btn-shelf-mode" title="切换 3D 手办展示柜">
+            <span id="shelf-mode-label">🏛️ 展示柜</span>
+          </button>
+          <button class="icon-btn" id="btn-collection" title="打开收藏图鉴">
+            <span>📦 图鉴</span>
+            <span class="count-badge" id="collection-count">0/24</span>
+          </button>
+          <button class="icon-btn square" id="btn-mute" title="开关音效">🔊</button>
+        </div>
+      </header>
+
+      <!-- Unboxing Bottom HUD (visible when box is intact) -->
+      <section class="unbox-hud" id="unbox-hud">
+        <div class="series-banner">
+          <span class="series-tag" id="current-series-tag">🕹️ 复古电子系列</span>
+          <span class="series-desc" id="current-series-desc">80-90年代千禧掌机与磁带机甲潮玩</span>
+        </div>
+
+        <div class="crack-meter-wrap">
+          <div class="crack-segments" id="crack-segments"></div>
+          <div class="interaction-hint" id="interaction-hint">
+            <span class="hint-key">点击 / 空格</span> 物理砸箱 &nbsp;·&nbsp; <span class="hint-key">按住划过</span> 利刃切开
+          </div>
+        </div>
+      </section>
+
+      <!-- Fakeout Drama Banner -->
+      <div class="fakeout-banner hidden" id="fakeout-banner">
+        <span class="fakeout-spark">✦</span> 稀有度突破升级！ <span class="fakeout-spark">✦</span>
+      </div>
+
+      <!-- 360° Inspection HUD (visible after box shatters or viewing from gallery) -->
+      <aside class="inspect-card hidden" id="inspect-card">
+        <div class="inspect-top">
+          <span class="rarity-pill" id="inspect-rarity">LEGENDARY · 传说</span>
+          <span class="new-badge hidden" id="inspect-new">NEW!</span>
+          <span class="owned-badge" id="inspect-owned">已拥有 ×1</span>
+        </div>
+        <div class="inspect-stars" id="inspect-stars">★★★★</div>
+        <div class="inspect-title-row">
+          <h2 class="inspect-name" id="inspect-name">彩虹显像管</h2>
+          <span class="serial-tag" id="inspect-serial">NO.0001</span>
+        </div>
+        <div class="inspect-meta-row">
+          <span class="variant-pill" id="inspect-variant">原色款</span>
+          <span class="inspect-series" id="inspect-series">🕹️ 复古电子</span>
+        </div>
+        <div class="inspect-copies hidden" id="inspect-copies"></div>
+        <p class="inspect-flavor" id="inspect-flavor">拍两下机顶就会恢复清晰的复古彩色小电视。</p>
+
+        <div class="inspect-tip">🖱️ 拖动 360° 自由把玩 · 滚轮缩放 · 点击手办戳一戳</div>
+
+        <div class="inspect-actions">
+          <button class="btn-primary" id="btn-next-box">🎁 再开一盒</button>
+          <button class="btn-secondary" id="btn-put-on-shelf" title="将此手办摆进 3D 展示柜">🏛️ 上展柜</button>
+          <button class="btn-secondary" id="btn-autorotate" title="切换自动旋转">🔄</button>
+        </div>
+      </aside>
+
+      <!-- 3D Showcase Shelf Bottom HUD -->
+      <section class="shelf-hud hidden" id="shelf-hud">
+        <div class="shelf-toolbar">
+          <div class="shelf-group">
+            <button class="shelf-pill active" data-cabinet="0" id="btn-cab-0">展柜 A</button>
+            <button class="shelf-pill" data-cabinet="1" id="btn-cab-1">展柜 B</button>
+          </div>
+          <div class="shelf-divider"></div>
+          <div class="shelf-group" id="led-theme-pills"></div>
+          <div class="shelf-divider"></div>
+          <div class="shelf-group">
+            <button class="shelf-pill accent" id="btn-shelf-autofill">✨ 一键摆满</button>
+            <button class="shelf-pill" id="btn-shelf-reset-cam">🎯 居中视角</button>
+            <button class="shelf-pill danger" id="btn-shelf-clear">清空本柜</button>
+          </div>
+        </div>
+        <div class="interaction-hint">
+          <span class="hint-key">点击展位</span> 摆放/管理手办 &nbsp;·&nbsp; <span class="hint-key">拖动 / 右键 / 滚轮</span> 自由漫游欣赏
+        </div>
+      </section>
+
+      <!-- 3D Shelf Slot Picker Side Drawer -->
+      <aside class="slot-drawer hidden" id="slot-drawer">
+        <div class="slot-drawer-head">
+          <div>
+            <h3 id="slot-drawer-title">展位 #1</h3>
+            <p class="slot-drawer-sub" id="slot-drawer-sub">空展位 · 选择手办摆上展台</p>
+          </div>
+          <button class="icon-btn square" id="btn-close-slot-drawer">✕</button>
+        </div>
+
+        <div class="slot-current-box hidden" id="slot-current-box">
+          <div class="slot-current-info">
+            <span class="g-rarity" id="slot-cur-rarity">稀有</span>
+            <strong id="slot-cur-name">像素掌机</strong>
+            <span class="serial-tag small" id="slot-cur-serial">NO.0001</span>
+          </div>
+          <div class="slot-current-variant-row">
+            <span class="variant-pill small" id="slot-cur-variant">原色款</span>
+          </div>
+          <div class="slot-current-actions">
+            <button class="btn-secondary small" id="btn-slot-inspect">🔍 360° 把玩</button>
+            <button class="btn-secondary small" id="btn-slot-poke">👆 戳一戳</button>
+            <button class="btn-ghost danger small" id="btn-slot-remove">取下</button>
+          </div>
+        </div>
+
+        <div class="slot-picker-label">选择已收集手办放入此格位：</div>
+        <div class="slot-picker-list" id="slot-picker-list"></div>
+      </aside>
+
+      <!-- Collection Gallery Modal -->
+      <div class="modal-backdrop hidden" id="collection-modal">
+        <div class="modal-panel">
+          <div class="modal-header">
+            <div>
+              <h2>收藏图鉴</h2>
+              <p class="modal-sub">
+                已收集 <strong id="modal-progress-text">0 / 24</strong> · 累计开箱 <strong id="modal-total-opens">0</strong> 次
+              </p>
+            </div>
+            <div class="modal-header-right">
+              <button class="btn-ghost danger" id="btn-reset-save" title="清空本地收集进度">重置进度</button>
+              <button class="icon-btn square" id="btn-close-modal">✕</button>
+            </div>
+          </div>
+
+          <div class="modal-tabs" id="modal-tabs"></div>
+          <div class="gallery-grid" id="gallery-grid"></div>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
